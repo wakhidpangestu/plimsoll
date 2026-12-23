@@ -139,7 +139,7 @@ export function StatusText({ l }: { l: Loan }) {
 /** The two sentences that go under the line: what everyone knows, and what is sealed. */
 export function LimitWords({ l, o }: { l: HullLoan; o?: Opened }) {
   return (
-    <div>
+    <div data-words>
       <p className="text-xl font-medium text-limit">
         Never more than <span className="num">{fmt(l.ceiling)}</span> {l.symbol} in {anyWindow(l.windowSec)}
         {l.supply > 0n && <span className="font-normal">, {pct(l.ceiling, l.supply)} of supply</span>}

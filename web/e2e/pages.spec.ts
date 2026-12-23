@@ -59,6 +59,35 @@ for (const [device, width, height] of DEVICES)
     await c.close();
   });
 
+test('the words under the line never run into the black hole, at any width', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Never more than').first().waitFor();
+  for (const path of ['/', `/#/loans/${deployment.loans.running}`]) {
+    await page.goto(path);
+    await page.locator('[data-words]').first().waitFor();
+    const hits: string[] = [];
+    for (let width = 320; width <= 2000; width += 40) {
+      await page.setViewportSize({ width, height: 900 });
+      const gap = await page.evaluate(() => {
+        const b = document.querySelector('[data-hole]')!.getBoundingClientRect();
+        const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector('[data-words]')!);
+        // The bright ring reaches a quarter of the box from its centre.
+        return Math.min(
+          ...[...text.getClientRects()].map(
+            (r) =>
+              Math.hypot(cx - Math.min(Math.max(cx, r.left), r.right), cy - Math.min(Math.max(cy, r.top), r.bottom)) -
+              b.width / 4,
+          ),
+        );
+      });
+      if (gap < 0) hits.push(`${width}: ${Math.round(gap)}px`);
+    }
+    expect.soft(hits, path).toEqual([]);
+  }
+});
+
 for (const [name, path] of PAGES)
   test(`${name} has no accessibility violations`, async ({ browser, page: _ }) => {
     const c = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });

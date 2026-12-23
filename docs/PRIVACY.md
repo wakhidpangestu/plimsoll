@@ -74,7 +74,7 @@ real chain.
 
 | Method | Result |
 |---|---|
-| Tests | 46 contract and logic tests, 28 browser tests |
+| Tests | 46 contract and logic tests, 29 browser tests |
 | Random runs | 4 seeds, 60 steps each, checked against a plain model and against the promise itself in seconds |
 | Mutation | `npm run test:mutation` breaks the contract in 38 ways, one at a time. Every one is caught. |
 | Static analysis | Slither 0.11.6. No finding we had to fix. What it lists: ignored return values of `FHE.allow`, time comparisons, events after calls. |

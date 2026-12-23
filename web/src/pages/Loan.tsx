@@ -437,7 +437,7 @@ export default function LoanPage({ id }: { id: string }) {
         className="bleed min-h-[430px]"
         under={
           <div className="mx-auto max-w-[1240px] px-5 pt-4 sm:px-8">
-            <div className="max-w-[42rem] pr-20 md:pr-0">
+            <div className="max-w-[42rem] pr-20 sm:pr-28 lg:pr-0">
               <LimitWords l={l} o={o} />
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 {o ? (

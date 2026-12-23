@@ -30,7 +30,7 @@ function Hero() {
       className="bleed min-h-[calc(100svh-9.5rem)] md:min-h-[max(660px,min(calc(100svh-4rem),860px))]"
       under={
         <div className="mx-auto max-w-[1240px] px-5 pt-4 sm:px-8">
-          <div className="max-w-[42rem] pr-20 md:pr-0">
+          <div className="max-w-[42rem] pr-20 md:max-w-[calc(56vw-2rem)] md:pr-0 xl:max-w-[38rem] 2xl:max-w-[42rem]">
             <LimitWords l={loan ?? EXAMPLE} o={opened} />
             {loan ? (
               <div

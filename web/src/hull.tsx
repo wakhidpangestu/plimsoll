@@ -286,6 +286,7 @@ export function Hull({
         {!live && <div className="absolute inset-x-0 -top-px h-[3px] bg-limit" />}
         <div
           ref={hole}
+          data-hole
           className={`absolute -translate-y-1/2 ${big ? '-right-4 w-[148px] md:right-[8%] md:w-[clamp(320px,44vw,700px)] xl:right-[11%]' : '-right-4 w-[148px] sm:-right-2 sm:w-[172px]'}`}
           style={{ aspectRatio: 1 }}
         >
