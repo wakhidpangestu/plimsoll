@@ -1,0 +1,37 @@
+name: Keeper
+
+# Public chores, twice an hour: conduct proofs, payouts left half way, loans past their term.
+# Needs the repository secret KEEPER_PRIVATE_KEY, a key that holds test BNB for gas and nothing else.
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeper
+
+jobs:
+  pass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KEEPER_PRIVATE_KEY: ${{ secrets.KEEPER_PRIVATE_KEY }}
+      ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+      BSC_TESTNET_RPC_URL: ${{ vars.BSC_TESTNET_RPC_URL || 'https://bsc-testnet.bnbchain.org' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Is there anything to run?
+        id: ready
+        run: |
+          if [ -n "$KEEPER_PRIVATE_KEY" ] && [ -f deployments/bsc-testnet.json ]; then echo "go=1" >> "$GITHUB_OUTPUT"
+          else echo "No key or no deployment yet. Nothing to do."; fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.ready.outputs.go
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - if: steps.ready.outputs.go
+        run: npm ci --ignore-scripts && npm run keeper
