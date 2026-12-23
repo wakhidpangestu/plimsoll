@@ -105,7 +105,10 @@ function Choose() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [left, setLeft] = useState(false);
-  const turn = useRef(0);
+  /** The wallet has an older question open, and is waiting for its answer. */
+  const [open, setOpen] = useState(false);
+  const run = useRef<AbortController>(undefined);
+  useEffect(() => () => run.current?.abort(), []);
 
   const see = (x: Look) => () => {
     if (busy || x.name === look?.name) return;
@@ -114,16 +117,18 @@ function Choose() {
     setLeft(false);
   };
   const go = async (w: Found) => {
-    const mine = ++turn.current;
+    const c = new AbortController();
+    run.current = c;
     setLook({ name: w.name, mine: w });
     setBusy(true);
+    setOpen(false);
     setError(undefined);
     try {
-      if ((await pick(w)) && mine === turn.current) closeMenu();
+      if (await pick(w, () => !c.signal.aborted && setOpen(true), c.signal)) closeMenu();
     } catch (e) {
-      if (mine === turn.current) setError(explain(e));
+      if (!c.signal.aborted) setError(explain(e));
     } finally {
-      if (mine === turn.current) setBusy(false);
+      if (!c.signal.aborted) setBusy(false);
     }
   };
 
@@ -195,12 +200,14 @@ function Choose() {
 
       <Stage>
         {busy ? (
-          <Words title={`Answer in ${look!.name}`}>
-            No window? Click its icon in the browser toolbar.{' '}
+          <Words title={open ? `${look!.name} is waiting for you` : `Answer in ${look!.name}`}>
+            {open
+              ? 'Click its icon at the top right of the browser, unlock it, and approve. This page connects by itself.'
+              : 'No window? Click its icon at the top right of the browser.'}{' '}
             <button
               className="link cursor-pointer text-soft"
               onClick={() => {
-                turn.current++;
+                run.current?.abort();
                 setBusy(false);
               }}
             >

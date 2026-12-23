@@ -43,7 +43,7 @@ interface Ctx {
   menu: boolean;
   closeMenu: () => void;
   /** Resolves to true when the wallet is also on the right network. */
-  pick: (w: Found) => Promise<boolean>;
+  pick: (w: Found, waiting: () => void, signal: AbortSignal) => Promise<boolean>;
   disconnect: () => void;
   switchChain: () => Promise<void>;
   /** Sends one contract call and waits for it. Throws if it reverts. */
@@ -132,7 +132,7 @@ const detail = (e: unknown): { code?: number; text: string } => {
 };
 
 /** Asks for an account. When the usual question fails inside the wallet, asks once more the newer way (EIP-2255). */
-async function askAccount(w: Found): Promise<Address> {
+async function askAccount(w: Found, waiting: () => void, signal: AbortSignal): Promise<Address> {
   let why: unknown;
   for (const ask of [
     () => w.provider.request({ method: 'eth_requestAccounts' }),
@@ -149,8 +149,16 @@ async function askAccount(w: Found): Promise<Address> {
       const { code, text } = detail(e);
       // A no, or a question that is still open, is an answer.
       if (code === 4001 || /reject|denied|cancel/i.test(text)) throw new Error('User rejected');
-      if (code === -32002 || /already pending/i.test(text))
-        throw new Error(`${w.name} is already asking. Click its icon in the browser toolbar and answer there.`);
+      if (code === -32002 || /already pending/i.test(text)) {
+        // The question from last time is still open in the wallet. Wait for the answer instead of giving up.
+        waiting();
+        while (!signal.aborted) {
+          await new Promise((r) => setTimeout(r, 700));
+          const first = firstAccount(await w.provider.request({ method: 'eth_accounts' }).catch(() => []));
+          if (first) return first;
+        }
+        throw new Error('Stopped waiting.');
+      }
       why ??= e;
     }
   if (/has no Ethereum account/.test((why as Error).message)) throw why;
@@ -179,8 +187,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pick = useCallback(
-    async (w: Found) => {
-      const right = await enter(w, await askAccount(w));
+    async (w: Found, waiting: () => void, signal: AbortSignal) => {
+      const account = await askAccount(w, waiting, signal);
+      if (signal.aborted) return false;
+      const right = await enter(w, account);
       remember(w.id);
       return right;
     },

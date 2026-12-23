@@ -192,7 +192,15 @@ test('a wallet that stumbles still gets in, and one that cannot says why', async
       ),
       make('Broken', () => no(broken())),
       make('Empty', (m) => (m === 'eth_chainId' ? '0x61' : [])),
-      make('Pending', () => no(Object.assign(new Error('Request already pending'), { code: -32002 }))),
+      // Has a question open from before. The person answers it two seconds after the page asks again.
+      make('Pending', (m) => {
+        const w = window as unknown as { asked?: number };
+        if (m === 'eth_requestAccounts') {
+          w.asked ??= Date.now();
+          return no(Object.assign(new Error('Request already pending'), { code: -32002 }));
+        }
+        return m === 'eth_chainId' ? '0x7a69' : w.asked && Date.now() - w.asked > 2000 ? [a] : [];
+      }),
     ];
     addEventListener('eip6963:requestProvider', () =>
       all.forEach((detail) => dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail }))),
@@ -205,8 +213,11 @@ test('a wallet that stumbles still gets in, and one that cannot says why', async
   await expect(menu.getByText('Broken could not answer. Open it from the browser toolbar')).toBeVisible();
   await menu.getByRole('button', { name: 'Empty' }).click();
   await expect(menu.getByText('Empty has no Ethereum account for this page.')).toBeVisible();
-  await menu.getByRole('button', { name: 'Pending' }).click();
-  await expect(menu.getByText('Pending is already asking.')).toBeVisible();
   await menu.getByRole('button', { name: 'Stumbles' }).click();
   await expect(menu.getByText('Stumbles is on another network.')).toBeVisible();
+  await menu.getByRole('button', { name: 'Use another wallet' }).click();
+  await menu.getByRole('button', { name: 'Pending' }).click();
+  await expect(menu.getByText('Pending is waiting for you')).toBeVisible();
+  await expect(menu).toBeHidden();
+  await expect(p.getByRole('banner').getByText(/^0x/)).toBeVisible();
 });
