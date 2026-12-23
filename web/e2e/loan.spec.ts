@@ -119,7 +119,7 @@ test('the wallet menu lists what is there, connects, and lets go', async ({ brow
   await page.goto('/');
   await page.getByRole('button', { name: 'Connect wallet' }).click();
   const menu = page.getByRole('dialog', { name: 'Connect a wallet' });
-  await expect(menu.getByText('No wallet found in this browser.')).toBeVisible();
+  await expect(menu.getByText('No wallet here yet')).toBeVisible();
   for (const name of ['MetaMask', 'Rabby', 'OKX Wallet', 'Trust Wallet'])
     await expect(menu.getByRole('link', { name })).toHaveAttribute('href', /^https:/);
   await page.keyboard.press('Escape');
@@ -150,10 +150,10 @@ test('the wallet menu lists what is there, connects, and lets go', async ({ brow
   await p.getByRole('button', { name: 'Alpha' }).click();
   await expect(p.getByText('You declined it in your wallet.')).toBeVisible();
   // A picture hosted elsewhere would report every visitor, so it is not loaded.
-  await expect(p.getByRole('dialog').locator('img')).toHaveCount(0);
+  await expect(p.getByRole('dialog').locator('img[src^="http"]')).toHaveCount(0);
   await p.getByRole('button', { name: 'Beta' }).click();
   // It is on the wrong network, so the menu stays and says so.
-  await expect(p.getByText('Your wallet is on another network.')).toBeVisible();
+  await expect(p.getByText('Beta is on another network.')).toBeVisible();
   await p.getByRole('button', { name: 'Disconnect' }).click();
   await expect(p.getByRole('button', { name: 'Connect wallet' })).toBeVisible();
 });
