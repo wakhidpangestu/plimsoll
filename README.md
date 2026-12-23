@@ -13,8 +13,23 @@ too much. The logo is a black hole for the same reason. Nobody sees inside. Ever
 Built for the BNB Privacy Hackathon, Zama track. BNB Smart Chain Testnet, `@fhevm/solidity`, ERC-7984.
 
 <!-- live:start -->
-**Status:** contracts, tests and web app are complete and run end to end on a local chain with Zama's FHE test stack.
-They are not on BSC Testnet yet. `npm run seed:testnet` deploys them and fills in this section with the addresses.
+**Status:** live on BSC Testnet. 33 demo transactions, 5 of 5 checks passed.
+
+| Contract | Address |
+|---|---|
+| TestProjectToken | [`0xa4194d6f979f8575D0523440fb29B8d03c4adfb0`](https://testnet.bscscan.com/address/0xa4194d6f979f8575D0523440fb29B8d03c4adfb0#code) |
+| SealedTokens | [`0x204244437755Ea4F9CD9fa76d003E5d869e8D4F2`](https://testnet.bscscan.com/address/0x204244437755Ea4F9CD9fa76d003E5d869e8D4F2#code) |
+| Plimsoll | [`0x4cC44c0953e83e357ecc0d518E9a21b25664aC2C`](https://testnet.bscscan.com/address/0x4cC44c0953e83e357ecc0d518E9a21b25664aC2C#code) |
+| ConfidentialProjectToken | [`0x1972cd6Bb37B06663aAc616add7e2293f5595154`](https://testnet.bscscan.com/address/0x1972cd6Bb37B06663aAc616add7e2293f5595154#code) |
+
+| Demo step | Transaction | Gas |
+|---|---|---|
+| Release inside the quota | [0x5a415f0a…](https://testnet.bscscan.com/tx/0x5a415f0ab6d7a622c4f0253c22a0ae7b80435a8dda9fe809ffb6c48a939a531b) | 1,297,613 |
+| Dump of 15,000,000, refused | [0xee58fe98…](https://testnet.bscscan.com/tx/0xee58fe9893a7740cf83cda9899507f049ff111b7afc998255e873b7a8207f283) | 1,328,186 |
+| Breach proven in public | [0x45f119a1…](https://testnet.bscscan.com/tx/0x45f119a1d31dcdd4857a1ea3609a24165c8da1b08c0e0dc509521403bef4a699) | 368,494 |
+| Clean loan, return proven | [0xa89ca723…](https://testnet.bscscan.com/tx/0xa89ca72345724d5a77550b5bf426124d7aed30b35f4a041e03a424895e91e443) | 367,982 |
+
+Every step: [`deployments/bsc-testnet.json`](deployments/bsc-testnet.json).
 <!-- live:end -->
 
 ## The problem

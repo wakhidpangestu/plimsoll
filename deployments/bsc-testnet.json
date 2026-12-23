@@ -1,0 +1,276 @@
+{
+  "chainId": 97,
+  "startedAt": "2026-12-23T10:17:40.773Z",
+  "contracts": {
+    "TestProjectToken": {
+      "address": "0xa4194d6f979f8575D0523440fb29B8d03c4adfb0",
+      "tx": "0x0b15a24ed5580ccb7e9a540fe0523844d23466019c40da18fda3f85737bed1e9",
+      "args": []
+    },
+    "SealedTokens": {
+      "address": "0x204244437755Ea4F9CD9fa76d003E5d869e8D4F2",
+      "tx": "0x11fd92f0d548a51d49729e8432d7eeff6c5b1fb45647fd5af31582709c7a7a8f",
+      "args": []
+    },
+    "Plimsoll": {
+      "address": "0x4cC44c0953e83e357ecc0d518E9a21b25664aC2C",
+      "tx": "0xef3edd19c70dd189aa82c296516d982afa378a7dab67363030a427b2108719b1",
+      "args": [
+        "0x204244437755Ea4F9CD9fa76d003E5d869e8D4F2"
+      ]
+    },
+    "ConfidentialProjectToken": {
+      "address": "0x1972cd6Bb37B06663aAc616add7e2293f5595154",
+      "tx": "0xe2e46654c7560e6be830923573250c34a36f00a9576f4f287668ef0c5c75d1ce",
+      "args": [
+        "0xa4194d6f979f8575D0523440fb29B8d03c4adfb0",
+        "Sealed Plimsoll Demo Token",
+        "sDEMO"
+      ]
+    }
+  },
+  "actors": {
+    "project": "0x25ea2Acc0CCa10a2a7669f3F362395d8362D8635",
+    "desk": "0xC1666628313Fb0ca2fa971cBB22C198b12993a20",
+    "exchange": "0xaF6A285B6D821661720d31813ec783D554f3b188",
+    "publicReader": "0x41Dc99a399636765da02F99322063c2fa541a3b6"
+  },
+  "loans": {
+    "running": "1",
+    "stopped": "2",
+    "finished": "3",
+    "offered": "4"
+  },
+  "steps": {
+    "sealed DEMO created": {
+      "tx": "0xe2e46654c7560e6be830923573250c34a36f00a9576f4f287668ef0c5c75d1ce",
+      "block": "150134453",
+      "gasUsed": "2087150",
+      "ms": 4902
+    },
+    "project approves the wrapper": {
+      "tx": "0x4edb1fe18bee0ffa80f545abf953a620325753b406f24ea5c2d1146c71f00536",
+      "block": "150134464",
+      "gasUsed": "45981",
+      "ms": 4952
+    },
+    "project wraps 60,000,000 DEMO": {
+      "tx": "0x342319d53ba52b21d97c6d169e42922aa0066710690807976fe5bc945a4140c7",
+      "block": "150134474",
+      "gasUsed": "360708",
+      "ms": 910
+    },
+    "project lets Plimsoll pull sDEMO": {
+      "tx": "0x07c07705812ca0509af3d845f63aeb859e9b222e1bba9e797431230338d67cf6",
+      "block": "150134476",
+      "gasUsed": "46376",
+      "ms": 4877
+    },
+    "desk lets Plimsoll pull sDEMO": {
+      "tx": "0x48ff51bab09391aff0b929d2d7a029cf408d021201960cce56dd7d5606dd788d",
+      "block": "150134488",
+      "gasUsed": "46376",
+      "ms": 4985
+    },
+    "running: project offers the loan": {
+      "tx": "0x2b3921537421b1269af98bf63aa30578447accf623c40f709602349f7234c5c0",
+      "block": "150134532",
+      "gasUsed": "1388658",
+      "ms": 19908,
+      "out": "1"
+    },
+    "running: public reader added": {
+      "tx": "0x0491ee63275f99bf7b0c5a782e3ee4ac09d413f57d7178ef9017d5f5f6262e31",
+      "block": "150134544",
+      "gasUsed": "249632",
+      "ms": 4958
+    },
+    "running: desk accepts": {
+      "tx": "0x33897a212b74bb0532e71370f26ce459a0db71904338994678e2b415147e953c",
+      "block": "150134554",
+      "gasUsed": "30330",
+      "ms": 4908
+    },
+    "running: desk releases to its wallet": {
+      "tx": "0xc5ad396dfe476961d89b73ae3bfd282a88fc06b9496206e7577110be1a2510b2",
+      "block": "150134584",
+      "gasUsed": "1321370",
+      "ms": 13591,
+      "out": "0x492b7202e3986513f91671dd77228f5bcd645d0d2aff00000000000000610500"
+    },
+    "running: desk releases to the exchange": {
+      "tx": "0x96c1e37c1e8dd7f1aa81b4caa76f24599028def5352c7dc4c7888eab6bee5494",
+      "block": "150134607",
+      "gasUsed": "1347729",
+      "ms": 10063,
+      "out": "0x8aa4b75a998abdc0b5a5196ef34a44568edd22fa9cff00000000000000610500"
+    },
+    "running: exchange receives plain DEMO": {
+      "tx": "0xbe2bb9e4327569385e06ba0ee31fd443aab4c09d6dac46a7cf4a98b090981bba",
+      "block": "150134631",
+      "gasUsed": "396324",
+      "ms": 10604
+    },
+    "running: desk gives tokens back": {
+      "tx": "0x47e63752aaec3d9f56447f5b870dfa17ada9979d6d65bdabc33eb62db09c1c20",
+      "block": "150134653",
+      "gasUsed": "981823",
+      "ms": 10082
+    },
+    "stopped: project offers the loan": {
+      "tx": "0xcd2ad9f6a02808f2753c78024ae5aa5822fc49fbc82e5dc50b26a51619c5fc76",
+      "block": "150134678",
+      "gasUsed": "1347837",
+      "ms": 11054,
+      "out": "2"
+    },
+    "stopped: public reader added": {
+      "tx": "0x6f92503e6c47b8944646887c5af10ace0336431ee56baab7174758420a486539",
+      "block": "150134688",
+      "gasUsed": "249632",
+      "ms": 897
+    },
+    "stopped: desk accepts": {
+      "tx": "0x040013e00bc5aebc0df473f02c8ad2f2300ac5ef71ca02962483d930d8cf0752",
+      "block": "150134691",
+      "gasUsed": "30330",
+      "ms": 4871
+    },
+    "stopped: desk releases within quota": {
+      "tx": "0x5a415f0ab6d7a622c4f0253c22a0ae7b80435a8dda9fe809ffb6c48a939a531b",
+      "block": "150134715",
+      "gasUsed": "1297613",
+      "ms": 10910,
+      "out": "0x6ba97d1969ff9552fc867fb79abf77e69f06c5608dff00000000000000610500"
+    },
+    "stopped: desk tries to dump 15,000,000": {
+      "tx": "0xee58fe9893a7740cf83cda9899507f049ff111b7afc998255e873b7a8207f283",
+      "block": "150134740",
+      "gasUsed": "1328186",
+      "ms": 11203,
+      "out": "0xc39f1be2164f248602952a592e14396f4370502ee4ff00000000000000610500"
+    },
+    "stopped: desk tries again with 1": {
+      "tx": "0x6ada2865f34ed319e4f09a3542e45800381954ee79b22543a716c0eb3b3b16de",
+      "block": "150134764",
+      "gasUsed": "1328198",
+      "ms": 10635,
+      "out": "0xaaf7dc276e4ba70069dfac33dcb50d5734e8a6a4d3ff00000000000000610500"
+    },
+    "stopped: conduct proof requested": {
+      "tx": "0x6bb2ae917fcc2e28e9da45e771d73960976af242424f8383453dcefbd6929bdf",
+      "block": "150136039",
+      "gasUsed": "154780",
+      "ms": 5205
+    },
+    "stopped: conduct proof recorded": {
+      "tx": "0x45f119a1d31dcdd4857a1ea3609a24165c8da1b08c0e0dc509521403bef4a699",
+      "block": "150136057",
+      "gasUsed": "368494",
+      "ms": 8280
+    },
+    "stopped: project closes early": {
+      "tx": "0x61ae98973ef72369516fe6848b94e98df7ce15cbd8c81d82e61ac40ed49eae68",
+      "block": "150136068",
+      "gasUsed": "617378",
+      "ms": 4997
+    },
+    "finished: project offers the loan": {
+      "tx": "0x84a268e463645d9a398e49b09064a86aef4075aedb21069f6eb63bb42f66cda1",
+      "block": "150136092",
+      "gasUsed": "1347821",
+      "ms": 10857,
+      "out": "3"
+    },
+    "finished: public reader added": {
+      "tx": "0x96725a1a8b025a1b90fcebe817ce45626e59724eacf15a1134a0c30252880459",
+      "block": "150136104",
+      "gasUsed": "249632",
+      "ms": 4895
+    },
+    "finished: desk accepts": {
+      "tx": "0xaa4ac9259b5b3ddb6cafd9611244a35ef65adba85a970864aa143c6833304f80",
+      "block": "150136114",
+      "gasUsed": "30330",
+      "ms": 4880
+    },
+    "finished: desk releases to its wallet": {
+      "tx": "0x00b4277fc2bf7965a4fe1bc8dfb52dafeaed57af2f975670611e15ad1f68a5a8",
+      "block": "150136138",
+      "gasUsed": "1297649",
+      "ms": 10690,
+      "out": "0xd6d636d0b5c98885a9f51b783e30986d299478aa96ff00000000000000610500"
+    },
+    "finished: desk gives tokens back": {
+      "tx": "0x93f5e6da7d5bc71d61628f4a2f08d82a0e6fac49d6dca716d1d69455595483de",
+      "block": "150136162",
+      "gasUsed": "981819",
+      "ms": 10797
+    },
+    "finished: desk closes": {
+      "tx": "0x4a8f3c4eb378d9e60294ed3c2b98e2c0a063310b9fe17afa4d4b53f7b3425496",
+      "block": "150136173",
+      "gasUsed": "619976",
+      "ms": 4875
+    },
+    "finished: conduct proof requested": {
+      "tx": "0x82c750658268e330b279c93c8693d1939c4f6f40f8aed233c07b82b9ed75e382",
+      "block": "150136183",
+      "gasUsed": "126239",
+      "ms": 4853
+    },
+    "finished: conduct proof recorded": {
+      "tx": "0x8c80ad37cd385fc482e97176ce8ceaa3951c1198c3afec3344faff313c48cd12",
+      "block": "150136200",
+      "gasUsed": "368518",
+      "ms": 7658
+    },
+    "finished: return proof requested": {
+      "tx": "0xe1bf510fa871a441460c3fb32bdffd93b0dfe90f7965a4f80e52c2340d38fb74",
+      "block": "150136211",
+      "gasUsed": "190656",
+      "ms": 4863
+    },
+    "finished: return proof recorded": {
+      "tx": "0xa89ca72345724d5a77550b5bf426124d7aed30b35f4a041e03a424895e91e443",
+      "block": "150136229",
+      "gasUsed": "367982",
+      "ms": 8123
+    },
+    "offered: project offers the loan": {
+      "tx": "0x7290ae2d7a7f3462184abcc31e863321c1735499582d803f20297383a92b7901",
+      "block": "150136254",
+      "gasUsed": "1347837",
+      "ms": 11228,
+      "out": "4"
+    },
+    "offered: public reader added": {
+      "tx": "0x2a22998b2108214a7630a413db63cb5bd6abfd5cf92966ae913e9f98843d5c29",
+      "block": "150136272",
+      "gasUsed": "249632",
+      "ms": 4891
+    }
+  },
+  "checks": {
+    "the public reader decrypts the running loan": {
+      "ok": true,
+      "detail": "quota 1000000000000, stock 19450000000000, released 650000000000, returned 100000000000"
+    },
+    "the dump moved nothing": {
+      "ok": true,
+      "detail": "released 300000000000"
+    },
+    "the breach is proven in public": {
+      "ok": true,
+      "detail": "overLimitProven true"
+    },
+    "the finished loan is proven clean and returned": {
+      "ok": true,
+      "detail": "returnProven true"
+    },
+    "gas gap between two refused requests": {
+      "ok": true,
+      "detail": "12 gas"
+    }
+  }
+}
