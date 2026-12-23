@@ -429,40 +429,17 @@ body {
     background: radial-gradient(60% 46% at 50% 38%, rgb(255 79 36 / 0.13), transparent 75%);
   }
   .stage-hole {
-    position: relative;
-    display: grid;
-    grid-template: 100% / 100%;
-    width: 280px;
-    aspect-ratio: 1;
-    margin-block: -1.4rem -1.6rem;
-    place-items: center;
-  }
-  .stage-hole > * {
-    grid-area: 1 / 1;
-  }
-  .stage-hole > img {
     width: 340px;
     max-width: none;
     height: auto;
+    margin-block: -3.2rem -3.4rem;
   }
-  .stage-logo {
-    position: relative;
-    z-index: 1;
-  }
-  .stage-orbit {
-    z-index: 1;
-    width: 96px;
-    height: 96px;
-    fill: none;
-    stroke: var(--color-ink);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-dasharray: 26 74;
-    opacity: 0;
-    transition: opacity 200ms ease;
-  }
-  .stage-hole[data-busy='true'] .stage-orbit {
-    opacity: 1;
+  .spin {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--color-line-2);
+    border-top-color: var(--color-ink);
   }
   .stage-words {
     position: relative;
@@ -495,18 +472,8 @@ body {
       padding-bottom: 1rem;
     }
     .stage-hole {
-      width: 190px;
-      margin-block: -1.2rem -1.1rem;
-    }
-    .stage-hole > img {
       width: 270px;
-    }
-    .stage-logo {
-      scale: 0.78;
-    }
-    .stage-orbit {
-      width: 76px;
-      height: 76px;
+      margin-block: -3.6rem -3.5rem;
     }
     .stage-words {
       min-height: 6.4rem;
@@ -816,19 +783,10 @@ body {
     transition: transform 1100ms var(--ease-out-soft);
   }
 
-  .stage-logo {
-    animation: stage-logo 260ms var(--ease-out-soft) both;
+  .spin {
+    animation: spin 800ms linear infinite;
   }
-  @keyframes stage-logo {
-    from {
-      opacity: 0;
-      transform: scale(0.82);
-    }
-  }
-  .stage-orbit {
-    animation: orbit 1.15s linear infinite;
-  }
-  @keyframes orbit {
+  @keyframes spin {
     to {
       transform: rotate(1turn);
     }

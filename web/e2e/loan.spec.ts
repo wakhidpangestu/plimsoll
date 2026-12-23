@@ -168,3 +168,45 @@ test('two requests look alike until they are turned over', async ({ page }) => {
   await page.getByRole('button', { name: 'Turn them back' }).click();
   await expect(cards).toHaveCount(2);
 });
+
+test('a wallet that stumbles still gets in, and one that cannot says why', async ({ browser, page: _ }) => {
+  const [, , , account] = await rpc<string[]>('eth_accounts');
+  const p = await (await browser.newContext()).newPage();
+  await p.addInitScript((a) => {
+    const broken = () => Object.assign(new Error('Internal JSON-RPC error.'), { code: -32603 });
+    const make = (name: string, answer: (method: string) => unknown) => ({
+      info: { uuid: name, rdns: `io.${name}`, name, icon: '' },
+      provider: { on() {}, removeListener() {}, request: async ({ method }: { method: string }) => answer(method) },
+    });
+    const no = (e: Error) => {
+      throw e;
+    };
+    const all = [
+      // Fails the usual question and cannot name its network, but knows the newer question.
+      make('Stumbles', (m) =>
+        m === 'eth_requestAccounts' || m === 'eth_chainId'
+          ? no(broken())
+          : m === 'eth_accounts'
+            ? ['5F3sa2TJ', a]
+            : null,
+      ),
+      make('Broken', () => no(broken())),
+      make('Empty', (m) => (m === 'eth_chainId' ? '0x61' : [])),
+      make('Pending', () => no(Object.assign(new Error('Request already pending'), { code: -32002 }))),
+    ];
+    addEventListener('eip6963:requestProvider', () =>
+      all.forEach((detail) => dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail }))),
+    );
+  }, account!);
+  await p.goto('/');
+  await p.getByRole('button', { name: 'Connect wallet' }).click();
+  const menu = p.getByRole('dialog');
+  await menu.getByRole('button', { name: 'Broken' }).click();
+  await expect(menu.getByText('Broken could not answer. Open it from the browser toolbar')).toBeVisible();
+  await menu.getByRole('button', { name: 'Empty' }).click();
+  await expect(menu.getByText('Empty has no Ethereum account for this page.')).toBeVisible();
+  await menu.getByRole('button', { name: 'Pending' }).click();
+  await expect(menu.getByText('Pending is already asking.')).toBeVisible();
+  await menu.getByRole('button', { name: 'Stumbles' }).click();
+  await expect(menu.getByText('Stumbles is on another network.')).toBeVisible();
+});

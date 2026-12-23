@@ -13,6 +13,7 @@ import {
   createWalletClient,
   custom,
   getAddress,
+  isAddress,
   type Address,
   type EIP1193Provider,
   type Hex,
@@ -110,6 +111,56 @@ const last = () => {
   }
 };
 
+/** Wallets that also hold other chains may list accounts that are not EVM addresses. */
+const firstAccount = (a: unknown) =>
+  (Array.isArray(a) ? a : [])
+    .filter((x): x is string => isAddress(String(x), { strict: false }))
+    .map((x) => getAddress(x))[0];
+
+/** What the wallet itself said, dug out of the wrappers it may have put around it. */
+const detail = (e: unknown): { code?: number; text: string } => {
+  type Raw = { code?: number; message?: string; data?: Raw; cause?: Raw; originalError?: Raw };
+  let at = e as Raw | undefined;
+  let code: number | undefined;
+  let text = '';
+  for (let i = 0; at && typeof at === 'object' && i < 5; i++) {
+    code ??= typeof at.code === 'number' ? at.code : undefined;
+    if (at.message && !/^internal (json-rpc )?error\.?$/i.test(at.message)) text ||= at.message;
+    at = at.data ?? at.originalError ?? at.cause;
+  }
+  return { code, text: text.split('\n')[0]!.slice(0, 140) };
+};
+
+/** Asks for an account. When the usual question fails inside the wallet, asks once more the newer way (EIP-2255). */
+async function askAccount(w: Found): Promise<Address> {
+  let why: unknown;
+  for (const ask of [
+    () => w.provider.request({ method: 'eth_requestAccounts' }),
+    async () => {
+      await w.provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+      return w.provider.request({ method: 'eth_accounts' });
+    },
+  ])
+    try {
+      const first = firstAccount(await ask());
+      if (first) return first;
+      throw new Error(`${w.name} has no Ethereum account for this page. Add or select one there, then try again.`);
+    } catch (e) {
+      const { code, text } = detail(e);
+      // A no, or a question that is still open, is an answer.
+      if (code === 4001 || /reject|denied|cancel/i.test(text)) throw new Error('User rejected');
+      if (code === -32002 || /already pending/i.test(text))
+        throw new Error(`${w.name} is already asking. Click its icon in the browser toolbar and answer there.`);
+      why ??= e;
+    }
+  if (/has no Ethereum account/.test((why as Error).message)) throw why;
+  const { text } = detail(why);
+  console.warn('wallet', w.id, why);
+  throw new Error(
+    `${w.name} could not answer${text ? ` (${text})` : ''}. Open it from the browser toolbar, unlock it, check that it has an Ethereum account, then try again.`,
+  );
+}
+
 export function WalletProvider({ children }: { children: ReactNode }) {
   const found = useSyncExternalStore(watchWallets, () => list);
   const [address, setAddress] = useState<Address>();
@@ -118,17 +169,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const provider = from?.provider;
 
-  const enter = useCallback(async (w: Found, accounts: readonly Address[]) => {
-    const id = Number(await w.provider.request({ method: 'eth_chainId' }));
+  const enter = useCallback(async (w: Found, account: Address) => {
+    // Some wallets cannot name their network before one is chosen. The account still counts, and the menu offers ours.
+    const id = await w.provider.request({ method: 'eth_chainId' }).then(Number, () => undefined);
     setChainId(id);
     setFrom(w);
-    setAddress(accounts[0] ? getAddress(accounts[0]) : undefined);
+    setAddress(account);
     return id === chain.id;
   }, []);
 
   const pick = useCallback(
     async (w: Found) => {
-      const right = await enter(w, (await w.provider.request({ method: 'eth_requestAccounts' })) as Address[]);
+      const right = await enter(w, await askAccount(w));
       remember(w.id);
       return right;
     },
@@ -143,13 +195,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     tried.current = true;
     w.provider
       .request({ method: 'eth_accounts' })
-      .then((a) => (a.length ? enter(w, a as Address[]) : undefined))
+      .then((a) => {
+        const first = firstAccount(a);
+        return first && enter(w, first);
+      })
       .catch(() => undefined);
   }, [found, enter]);
 
   useEffect(() => {
     if (!provider) return;
-    const accounts = (a: Address[]) => setAddress(a[0] ? getAddress(a[0]) : undefined);
+    const accounts = (a: Address[]) => setAddress(firstAccount(a));
     const chainChanged = (c: string) => setChainId(Number(c));
     provider.on?.('accountsChanged', accounts);
     provider.on?.('chainChanged', chainChanged);

@@ -80,29 +80,10 @@ function Logo({ name, src, size }: { name: string; src?: string; size: number })
   );
 }
 
-/** The black hole. Whichever wallet you are dealing with sits in its shadow. */
-function Stage({
-  logo,
-  busy,
-  children,
-}: {
-  logo?: { name: string; src?: string };
-  busy?: boolean;
-  children: ReactNode;
-}) {
+function Stage({ children }: { children: ReactNode }) {
   return (
     <div className="stage">
-      <div className="stage-hole" data-busy={!!busy} aria-hidden>
-        <img src="/hole-720.webp" alt="" width={720} height={720} />
-        <svg viewBox="0 0 100 100" className="stage-orbit">
-          <circle cx="50" cy="50" r="47" pathLength="100" />
-        </svg>
-        {logo && (
-          <span key={logo.name} className="stage-logo">
-            <Logo {...logo} size={60} />
-          </span>
-        )}
-      </div>
+      <img src="/hole-720.webp" alt="" width={720} height={720} className="stage-hole" />
       <div className="stage-words" aria-live="polite">
         {children}
       </div>
@@ -116,7 +97,7 @@ const Words = ({ title, children }: { title: string; children: ReactNode }) => (
   </>
 );
 
-type Look = { name: string; src?: string; get?: string; mine?: Found };
+type Look = { name: string; mine?: Found };
 
 function Choose() {
   const { found, pick, closeMenu } = useWallet();
@@ -134,7 +115,7 @@ function Choose() {
   };
   const go = async (w: Found) => {
     const mine = ++turn.current;
-    setLook({ name: w.name, src: logoOf(w), mine: w });
+    setLook({ name: w.name, mine: w });
     setBusy(true);
     setError(undefined);
     try {
@@ -156,7 +137,7 @@ function Choose() {
             <h3>Installed</h3>
             <ul>
               {found.map((w) => {
-                const x = { name: w.name, src: logoOf(w), mine: w };
+                const x = { name: w.name, mine: w };
                 return (
                   <li key={w.id}>
                     <button
@@ -167,9 +148,13 @@ function Choose() {
                       onFocus={see(x)}
                       onClick={() => !busy && void go(w)}
                     >
-                      <Logo name={w.name} src={x.src} size={42} />
+                      <Logo name={w.name} src={logoOf(w)} size={42} />
                       <span className="flex-1">{w.name}</span>
-                      <i className="h-2 w-2 rounded-full bg-ink" />
+                      {busy && look?.name === w.name ? (
+                        <i className="spin" />
+                      ) : (
+                        <i className="h-2 w-2 rounded-full bg-ink" />
+                      )}
                     </button>
                   </li>
                 );
@@ -182,7 +167,7 @@ function Choose() {
             <h3>{PHONE ? 'Open in an app' : found.length ? 'Get another' : 'Get a wallet'}</h3>
             <ul>
               {more.map((k) => {
-                const x = { name: k.name, src: k.logo, get: k.get };
+                const x = { name: k.name };
                 return (
                   <li key={k.name}>
                     <a
@@ -208,10 +193,10 @@ function Choose() {
         )}
       </div>
 
-      <Stage logo={look} busy={busy}>
+      <Stage>
         {busy ? (
           <Words title={`Answer in ${look!.name}`}>
-            Its window may be behind this one.{' '}
+            No window? Click its icon in the browser toolbar.{' '}
             <button
               className="link cursor-pointer text-soft"
               onClick={() => {
@@ -347,7 +332,7 @@ function Account() {
           </li>
         </ul>
       </div>
-      <Stage logo={from && { name: from.name, src: logoOf(from) }} busy={busy}>
+      <Stage>
         {wrongChain ? (
           <Words title="Wrong network">
             {from?.name} is on another network. Plimsoll runs on {NETWORK}.
@@ -358,7 +343,10 @@ function Account() {
           </Words>
         ) : (
           <>
-            <p className="num text-xl">{short(address!)}</p>
+            <p className="num flex items-center justify-center gap-2.5 text-xl">
+              {from && <Logo name={from.name} src={logoOf(from)} size={28} />}
+              {short(address!)}
+            </p>
             <p className="mt-1.5 min-h-6 text-dim">
               {bnb !== undefined && (
                 <span className="appear inline-block">
