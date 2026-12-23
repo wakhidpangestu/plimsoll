@@ -62,8 +62,10 @@ for (const [device, width, height] of DEVICES)
 test('the words under the line never run into the black hole, at any width', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Never more than').first().waitFor();
-  for (const path of ['/', `/#/loans/${deployment.loans.running}`]) {
+  for (const path of ['/', `/#/loans/${deployment.loans.running}`, '/#/new']) {
     await page.goto(path);
+    await page.waitForTimeout(500);
+    await page.locator('[data-hole]').first().waitFor();
     await page.locator('[data-words]').first().waitFor();
     const hits: string[] = [];
     for (let width = 320; width <= 2000; width += 40) {
@@ -103,6 +105,25 @@ for (const [name, path] of PAGES)
     await c.close();
   });
 
+test('the wallet menu has no accessibility violations and keeps the keyboard inside', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Connect wallet' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(500);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]!.html}`)).toEqual([]);
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(
+        () => document.activeElement === document.body || !!document.activeElement!.closest('dialog'),
+      ),
+    ).toBe(true);
+  }
+});
+
 test('works from the keyboard alone', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('read from the chain just now')).toBeVisible();
@@ -124,6 +145,6 @@ test('still explains itself without WebGL', async ({ page }) => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto('/');
-  await expect(page.locator('img[src="/hole-720.webp"]')).toBeVisible();
+  await expect(page.locator('.hull img[src="/hole-720.webp"]')).toBeVisible();
   await expect(page.getByText('Never more than 1,500,000 DEMO in any 24 hours').first()).toBeVisible();
 });

@@ -83,8 +83,8 @@ test('one loan, from offer to public proof, by four people', async ({ browser, p
   await s.getByRole('button', { name: 'Prove the desk' }).click();
   await expect(s.getByText('Proven: the desk asked for more than its quota.')).toBeVisible();
 
+  // The wallet used last time comes back on its own.
   await p.reload();
-  await p.getByRole('button', { name: 'Connect wallet' }).click();
   await p.getByRole('button', { name: 'Close and take the rest back' }).click();
   await expect(p.getByText('Closed. What was left is back in your wallet.')).toBeVisible();
 });
@@ -112,4 +112,59 @@ test('a project lends its own ERC-20', async ({ browser, page: _ }) => {
   await p.getByText('Your own token').click();
   await p.getByLabel('Token address').fill(erc20);
   await expect(p.getByText('with a sealed version at')).toBeVisible();
+});
+
+test('the wallet menu lists what is there, connects, and lets go', async ({ browser, page }) => {
+  // Nothing installed: where to get one, and a way in without.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Connect wallet' }).click();
+  const menu = page.getByRole('dialog', { name: 'Connect a wallet' });
+  await expect(menu.getByText('No wallet found in this browser.')).toBeVisible();
+  for (const name of ['MetaMask', 'Rabby', 'OKX Wallet', 'Trust Wallet'])
+    await expect(menu.getByRole('link', { name })).toHaveAttribute('href', /^https:/);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+
+  // Two installed: both are offered, and the one that is picked is the one that is used.
+  const [, , , account] = await rpc<string[]>('eth_accounts');
+  const p = await (await browser.newContext()).newPage();
+  await p.addInitScript((a) => {
+    const make = (name: string, no?: boolean) => ({
+      info: { uuid: name, rdns: `io.${name}`, name, icon: 'https://example.com/tracker.png' },
+      provider: {
+        on() {},
+        removeListener() {},
+        async request({ method }: { method: string }) {
+          if (no && method === 'eth_requestAccounts') throw Object.assign(new Error('User rejected'), { code: 4001 });
+          return method === 'eth_chainId' ? '0x1' : method.includes('ccounts') ? [a] : null;
+        },
+      },
+    });
+    const all = [make('Alpha', true), make('Beta')];
+    addEventListener('eip6963:requestProvider', () =>
+      all.forEach((detail) => dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail }))),
+    );
+  }, account!);
+  await p.goto('/');
+  await p.getByRole('button', { name: 'Connect wallet' }).click();
+  await p.getByRole('button', { name: 'Alpha' }).click();
+  await expect(p.getByText('You declined it in your wallet.')).toBeVisible();
+  // A picture hosted elsewhere would report every visitor, so it is not loaded.
+  await expect(p.getByRole('dialog').locator('img')).toHaveCount(0);
+  await p.getByRole('button', { name: 'Beta' }).click();
+  // It is on the wrong network, so the menu stays and says so.
+  await expect(p.getByText('Your wallet is on another network.')).toBeVisible();
+  await p.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(p.getByRole('button', { name: 'Connect wallet' })).toBeVisible();
+});
+
+test('two requests look alike until they are turned over', async ({ page }) => {
+  await page.goto('/');
+  const cards = page.getByRole('button', { name: 'This is the dump' });
+  await expect(cards).toHaveCount(2);
+  await cards.nth(1).click();
+  await expect(page.getByText('It was the other one.')).toBeVisible();
+  await expect(page.getByText('Refused, and the loan is stopped for good.')).toBeVisible();
+  await page.getByRole('button', { name: 'Turn them back' }).click();
+  await expect(cards).toHaveCount(2);
 });

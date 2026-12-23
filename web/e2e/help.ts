@@ -39,7 +39,17 @@ const wallet = ([account, url]: [string, string]) => {
       return j.result;
     },
   };
-  Object.assign(window, { ethereum: provider });
+  // As real wallets do (EIP-6963).
+  const info = {
+    uuid: 'e2e',
+    rdns: 'test.wallet',
+    name: 'Test Wallet',
+    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
+  };
+  const announce = () =>
+    window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: { info, provider } }));
+  window.addEventListener('eip6963:requestProvider', announce);
+  announce();
 };
 
 export async function open(browser: Browser, account: string | undefined, path: string): Promise<Page> {
@@ -47,7 +57,10 @@ export async function open(browser: Browser, account: string | undefined, path: 
   if (account) await page.addInitScript(wallet, [account, RPC] as [string, string]);
   watch(page);
   await page.goto(path);
-  if (account) await page.getByRole('button', { name: 'Connect wallet' }).click();
+  if (account) {
+    await page.getByRole('button', { name: 'Connect wallet' }).click();
+    await page.getByRole('button', { name: 'Test Wallet' }).click();
+  }
   return page;
 }
 
