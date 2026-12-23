@@ -1,0 +1,34 @@
+node_modules/
+.env
+.env.*
+!.env.example
+artifacts/
+cache/
+types/
+coverage/
+
+.kerb/
+deployments/*.local.json
+
+# local git bundle copy
+kerb.bundle
+
+# local AI assistant tooling
+.claude/
+CLAUDE.md
+
+# Vercel CLI local state
+.vercel
+.vercel/
+web/.vercel
+web/.vercel/
+
+# local browser tests
+deployments/local.json
+
+# private notes for the hackathon form, video and posts
+submission/
+
+web/dist-server/
+web/test-results/
+web/playwright-report/
