@@ -118,23 +118,58 @@ function Badge({ token }: { token: string }) {
   );
 }
 
+/** The mark on the hull, used as a state: a line while it holds, filled once it was crossed. */
+function Mark({ l }: { l: Loan }) {
+  const over = l.overLimitProven;
+  const wait = l.status === 'Offered';
+  const done = l.status === 'Closed' || l.status === 'Cancelled';
+  const ink = over ? 'var(--color-limit)' : done || wait ? 'var(--color-faint)' : 'var(--color-ink)';
+  return (
+    <svg viewBox="0 0 44 44" width="44" height="44" fill="none" strokeWidth="2.4" aria-hidden className="shrink-0">
+      <circle
+        cx="22"
+        cy="22"
+        r="12"
+        stroke={ink}
+        strokeDasharray={wait ? '3.5 4.04' : undefined}
+        fill={over ? 'var(--color-limit)' : 'none'}
+      />
+      {l.returnProven && !over ? (
+        <path d="m16.5 22.5 4 4 7.5-8.5" stroke="var(--color-ink)" strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d="M3 22h38" stroke={over ? 'var(--color-ground)' : wait || done ? ink : 'var(--color-limit)'} />
+      )}
+    </svg>
+  );
+}
+
+const KINDS = {
+  All: () => true,
+  Running: (l: Loan) => l.status === 'Active' && !l.overLimitProven,
+  'Went over': (l: Loan) => l.overLimitProven,
+  Waiting: (l: Loan) => l.status === 'Offered',
+  Closed: (l: Loan) => (l.status === 'Closed' || l.status === 'Cancelled') && !l.overLimitProven,
+} as const;
+
 export default function Loans({ q }: { q?: string }) {
   const { data, error, reload } = useLoad(async () => (deployment ? listLoans(q ? 200 : 24) : []), [q]);
-  const shown = q ? data?.filter((l) => mentions(l, q)) : data;
+  const [kind, setKind] = useState<keyof typeof KINDS>('All');
+  const mine = q ? data?.filter((l) => mentions(l, q)) : data;
+  const shown = mine?.filter(KINDS[kind]);
   return (
     <>
-      <div className="grid gap-x-16 gap-y-8 pb-12 pt-14 lg:grid-cols-[1fr_1.3fr] lg:items-end">
+      <div className="grid gap-x-16 gap-y-8 pb-12 pt-14 md:pt-20 lg:grid-cols-[1fr_1.3fr] lg:items-end">
         <div>
-          <h1 className="h2">{q ? 'Token check' : 'Loans'}</h1>
+          <h1 className="h1">{q ? 'Token check' : 'Loans'}</h1>
           <p className="mt-3 max-w-[30rem] text-lg text-dim">
             Everything here is what any stranger can read from the chain.
           </p>
         </div>
         <CheckForm key={q} value={q} />
       </div>
-      {q && shown && (
+      {q && mine && (
         <div className="mb-14 border-t border-line pt-10">
-          <Answer q={q} loans={shown} />
+          <Answer q={q} loans={mine} />
         </div>
       )}
       {error && (
@@ -145,7 +180,14 @@ export default function Loans({ q }: { q?: string }) {
           </button>
         </p>
       )}
-      {!data && !error && <p className="border-t border-line py-6 text-dim">Reading loans from the chain…</p>}
+      {!data && !error && (
+        <div aria-busy>
+          <p className="sr-only">Reading loans from the chain…</p>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="ghost mb-3 h-[104px] rounded-xl" />
+          ))}
+        </div>
+      )}
       {!q && data?.length === 0 && (
         <p className="border-t border-line py-6 text-dim">
           No loans on this chain yet.{' '}
@@ -154,15 +196,39 @@ export default function Loans({ q }: { q?: string }) {
           </a>
         </p>
       )}
-      <ul className="border-b border-line empty:hidden">
+      {mine && mine.length > 1 && (
+        <div className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Show">
+          {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => {
+            const n = mine.filter(KINDS[k]).length;
+            if (!n) return null;
+            return (
+              <button
+                key={k}
+                className={`btn btn-sm rounded-full ${kind === k ? 'btn-solid' : 'btn-line'}`}
+                aria-pressed={kind === k}
+                onClick={() => setKind(k)}
+              >
+                {k} <span className={`num ${kind === k ? '' : 'text-dim'}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <ul className="space-y-3">
         {shown?.map((l) => (
-          <li key={l.id.toString()} className="border-t border-line">
+          <li key={l.id.toString()}>
             <a
               href={`#/loans/${l.id}`}
-              className="grid grid-cols-[3.5rem_1fr] gap-x-6 gap-y-2 py-6 transition-colors hover:bg-raise sm:grid-cols-[4rem_1.2fr_1.4fr_1fr] sm:items-baseline sm:px-3"
+              className="plate plate-link grid grid-cols-[44px_1fr] items-center gap-x-4 gap-y-3 p-4 sm:p-5 md:grid-cols-[44px_1.15fr_1.35fr_auto_20px] md:gap-x-6"
             >
-              <span className="num row-span-3 text-2xl sm:row-span-1">{l.id.toString()}</span>
-              <span className="text-lg">
+              <Mark l={l} />
+              <span className="text-lg leading-snug">
+                <span className="inline-block" style={{ viewTransitionName: `loan-${l.id}` }}>
+                  <span className="font-medium">Loan {l.id.toString()}</span>
+                </span>
+                <span className="mx-2 text-faint" aria-hidden>
+                  /
+                </span>
                 <StatusText l={l} />
                 {l.cleanThrough > 0n && !l.overLimitProven && (
                   <span className="block text-[0.95rem] text-dim">
@@ -171,15 +237,29 @@ export default function Loans({ q }: { q?: string }) {
                   </span>
                 )}
               </span>
-              <span>
-                <span className="num">{fmt(l.ceiling)}</span> {l.symbol} in {anyWindow(l.windowSec)}, at most
+              <span className="col-start-2 md:col-start-auto">
+                <span className="num text-lg">{fmt(l.ceiling)}</span> {l.symbol} in {anyWindow(l.windowSec)}, at most
                 {l.supply > 0n && (
                   <span className="block text-[0.95rem] text-dim">{pct(l.ceiling, l.supply)} of supply</span>
                 )}
               </span>
-              <span className="text-dim sm:text-right">
+              <span className="col-start-2 text-[0.95rem] text-dim md:col-start-auto">
                 Desk <span className="num">{short(l.desk)}</span>
               </span>
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="plate-arrow hidden text-dim md:block"
+                aria-hidden
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
             </a>
           </li>
         ))}

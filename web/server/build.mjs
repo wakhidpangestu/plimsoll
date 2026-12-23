@@ -53,7 +53,7 @@ await json(`${out}/config.json`, {
     { src: '/assets/.*', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, continue: true },
     { src: '/.*', headers: secure, continue: true },
     { handle: 'filesystem' },
-    { src: '/.*', dest: '/index.html' },
+    { src: '/[^.]*', dest: '/index.html' },
   ],
 });
 console.log('wrote .vercel/output');

@@ -85,6 +85,13 @@ interface Goal {
 function start(canvas: HTMLCanvasElement, box: HTMLElement, hole: HTMLElement, goal: Goal) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) return;
+  // Without a real graphics chip every frame would come out of the page's own time. Those machines keep the picture.
+  const chip = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = chip ? String(gl.getParameter(chip.UNMASKED_RENDERER_WEBGL)) : '';
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return;
+  }
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
@@ -117,12 +124,7 @@ function start(canvas: HTMLCanvasElement, box: HTMLElement, hole: HTMLElement, g
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  // Without a real graphics chip every frame would come out of the page's own time, so those machines get a still.
-  const chip = gl.getExtension('WEBGL_debug_renderer_info');
-  const soft = /swiftshader|llvmpipe|software|basic render/i.test(
-    chip ? String(gl.getParameter(chip.UNMASKED_RENDERER_WEBGL)) : '',
-  );
-  let still = soft || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let level = goal.level;
   let fog = goal.fog;
   let seen = true;
@@ -130,7 +132,7 @@ function start(canvas: HTMLCanvasElement, box: HTMLElement, hole: HTMLElement, g
   let last = 0;
   let clock = 7;
   // Start sharp, and give up pixels before giving up smoothness.
-  let sharp = soft ? 0.7 : Math.min(devicePixelRatio || 1, 2);
+  let sharp = Math.min(devicePixelRatio || 1, 2);
   let slow = 0;
   let frames = 0;
   const draw = (now: number) => {
@@ -187,7 +189,8 @@ function start(canvas: HTMLCanvasElement, box: HTMLElement, hole: HTMLElement, g
     bh.set('uR', r);
     bh.set('uDpr', dpr);
     bh.set('uT', clock);
-    bh.set('uRoll', (-16 * Math.PI) / 180);
+    // It turns a little as the page scrolls past.
+    bh.set('uRoll', ((-16 + 26 * Math.min(Math.max(-a.top / h, 0), 1)) * Math.PI) / 180);
     bh.set('uSteps', r < 90 ? 90 : 120);
     bh.set('uGlow', 1);
     bh.set('uFine', Math.min((r * dpr) / 330, 1));
@@ -243,7 +246,7 @@ export function Hull({
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const hole = useRef<HTMLDivElement>(null);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState<boolean>();
   const at = (v: bigint) => Math.min(Number(v) / Number(l.ceiling || 1n), 1);
   // Sealed, the water drops out of the picture. Any other level would hint at a number nobody has.
   const level = o ? at(usedNow(l, o)) : -0.2;
@@ -279,6 +282,16 @@ export function Hull({
   return (
     <div ref={box} className={`hull relative isolate flex flex-col overflow-hidden ${className}`}>
       <canvas ref={canvas} aria-hidden className="absolute inset-0 -z-20 h-full w-full opacity-0" />
+      {live === false && (
+        <div className="hull-still absolute inset-0 -z-20" aria-hidden>
+          <div className="hull-dark" style={{ height: below }} />
+          <div
+            className="hull-water"
+            style={{ height: below, transform: `scaleY(${o ? FLOOR / below + level * (1 - FLOOR / below) : 0})` }}
+          />
+          <div className="hull-fog" style={{ height: below, opacity: o ? 0 : 1 }} />
+        </div>
+      )}
       <div className="hull-shade absolute inset-0 -z-10" aria-hidden />
 
       {/* The load line, painted on the plates. */}
@@ -291,7 +304,7 @@ export function Hull({
           style={{ aspectRatio: 1 }}
         >
           {/* Shown until the live one runs, and instead of it where WebGL is off. */}
-          {!live && <img src="/hole-720.webp" alt="" className="block w-full" />}
+          {!live && <img src="/hole-720.webp" alt="" width={720} height={720} className="block w-full" />}
         </div>
       </div>
       <ol className="draught pointer-events-none absolute right-5 w-14 sm:right-8" style={{ bottom: 0 }} aria-hidden>

@@ -1,15 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 
-import { LOCAL, REPO, deployment } from './config.ts';
-import { short } from './plimsoll.ts';
-import Docs from './pages/Docs.tsx';
+import { LOANS, LOCAL, REPO, addrUrl, deployment } from './config.ts';
 import Home from './pages/Home.tsx';
-import LoanPage from './pages/Loan.tsx';
 import Loans from './pages/Loans.tsx';
-import NewLoan from './pages/NewLoan.tsx';
 
 import { useRoute } from './ui.tsx';
-import { explain, useWallet } from './wallet.tsx';
+import { WalletButton, WalletMenu } from './walletmenu.tsx';
 
 const NAV = [
   ['', 'Home', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'],
@@ -17,41 +13,9 @@ const NAV = [
   ['docs', 'Docs', 'M6 3h9l4 4v14H6zM14 3v5h5M9.5 13h6M9.5 17h6'],
 ] as const;
 
-function Connect() {
-  const w = useWallet();
-  const [err, setErr] = useState<string>();
-  useEffect(() => {
-    if (!err) return;
-    const t = setTimeout(() => setErr(undefined), 6000);
-    return () => clearTimeout(t);
-  }, [err]);
-  const go = (f: () => Promise<void>) => () => f().catch((e) => setErr(explain(e)));
-  return (
-    <div className="relative">
-      {!w.address ? (
-        <button className="btn btn-line btn-sm" onClick={go(w.connect)}>
-          Connect wallet
-        </button>
-      ) : w.wrongChain ? (
-        <button className="btn btn-sm border border-limit text-limit" onClick={go(w.switchChain)}>
-          Switch to BSC Testnet
-        </button>
-      ) : (
-        <button className="btn btn-line btn-sm num" onClick={w.disconnect} title="Disconnect">
-          {short(w.address)}
-        </button>
-      )}
-      {err && (
-        <p
-          role="alert"
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-md border border-line-2 bg-raise-2 p-3 text-[0.92rem]"
-        >
-          {err}
-        </p>
-      )}
-    </div>
-  );
-}
+const LoanPage = lazy(() => import('./pages/Loan.tsx'));
+const NewLoan = lazy(() => import('./pages/NewLoan.tsx'));
+const Docs = lazy(() => import('./pages/Docs.tsx'));
 
 export default function App() {
   const [first = '', sub = '', rest = ''] = useRoute();
@@ -108,7 +72,7 @@ export default function App() {
             <a href="#/new" className="btn btn-line btn-sm hidden md:inline-flex">
               Offer a loan
             </a>
-            <Connect />
+            <WalletButton />
           </div>
         </div>
       </header>
@@ -119,35 +83,60 @@ export default function App() {
         </p>
       )}
 
-      <main id="main" tabIndex={-1} className="mx-auto max-w-[1240px] px-5 pb-36 sm:px-8 md:pb-24">
-        {page === 'loans' ? (
-          sub === 'of' ? (
-            <Loans key={rest} q={rest} />
-          ) : sub ? (
-            <LoanPage key={sub} id={sub} />
+      <main id="main" tabIndex={-1} className={`mx-auto max-w-[1240px] px-5 sm:px-8 ${page === '' ? '' : 'pb-24'}`}>
+        <Suspense fallback={<div className="min-h-dvh" />}>
+          {page === 'loans' ? (
+            sub === 'of' ? (
+              <Loans key={rest} q={rest} />
+            ) : sub ? (
+              <LoanPage key={sub} id={sub} />
+            ) : (
+              <Loans />
+            )
+          ) : page === 'new' ? (
+            <NewLoan />
+          ) : page === 'docs' ? (
+            <Docs name={first === 'privacy' ? 'privacy' : sub} at={rest} />
           ) : (
-            <Loans />
-          )
-        ) : page === 'new' ? (
-          <NewLoan />
-        ) : page === 'docs' ? (
-          <Docs name={first === 'privacy' ? 'privacy' : sub} at={rest} />
-        ) : (
-          <Home />
-        )}
+            <Home />
+          )}
+        </Suspense>
       </main>
 
       <footer className="border-t border-line pb-32 md:pb-0">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-8 text-[0.95rem] text-dim sm:px-8">
-          <p>Testnet software. Not audited. {LOCAL ? 'Local chain.' : 'BNB Smart Chain Testnet (97).'}</p>
-          <p className="flex gap-6">
-            <a className="link" href={REPO} target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-            <a className="link" href="https://x.com/KerbSec" target="_blank" rel="noreferrer">
-              X
-            </a>
-          </p>
+        <div className="mx-auto grid max-w-[1240px] gap-x-16 gap-y-8 px-5 py-12 sm:px-8 md:grid-cols-[1fr_auto]">
+          <div className="max-w-[30rem]">
+            <p className="flex items-center gap-2 text-lg font-medium">
+              <img src="/mark.webp" alt="" width={32} height={32} loading="lazy" />
+              Plimsoll
+            </p>
+            <p className="mt-2 text-[0.95rem] text-dim">
+              Testnet software, not audited. Runs on {LOCAL ? 'a local chain' : 'BNB Smart Chain Testnet (97)'} with
+              Zama FHE.
+            </p>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-14 gap-y-1 text-[0.95rem] text-soft">
+            {(
+              [
+                ['Loans', '#/loans'],
+                ['GitHub', REPO],
+                ['Guide', '#/docs/guide'],
+                ['X', 'https://x.com/KerbSec'],
+                ['Privacy and threats', '#/docs/privacy'],
+                ...(LOCAL || !deployment ? [] : [['Contract on BscScan', addrUrl(LOANS)]]),
+              ] as [string, string][]
+            ).map(([label, href]) => (
+              <li key={label}>
+                <a
+                  className="block py-1.5 hover:text-ink"
+                  href={href}
+                  {...(href[0] === '#' ? {} : { target: '_blank', rel: 'noreferrer' })}
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </footer>
 
@@ -199,6 +188,7 @@ export default function App() {
           </svg>
         </a>
       </nav>
+      <WalletMenu />
     </>
   );
 }

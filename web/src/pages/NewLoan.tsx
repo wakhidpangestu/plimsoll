@@ -63,6 +63,14 @@ async function findToken(address: Address): Promise<Token> {
   };
 }
 
+/** In order. The first match of the running step is lit while the offer is being made. */
+const ASKS: [RegExp, string][] = [
+  [/let the wrapper take/, 'let the sealed version take your tokens'],
+  [/wrap .* so its balance/, 'wrap them, so the balance can be sealed'],
+  [/move the sealed tokens/, 'let Plimsoll move them for one hour'],
+  [/Encrypting|make the offer/, 'make the offer, with the terms encrypted'],
+];
+
 export default function NewLoan() {
   const { address, wallet, wrongChain, connect, switchChain, send } = useWallet();
   const a = useAction();
@@ -178,7 +186,7 @@ export default function NewLoan() {
   const rounds = p && q ? Number((p + q - 1n) / q) : 0;
   const slots = Math.floor((days * 86_400) / windowSec);
   return (
-    <div className="grid gap-x-16 gap-y-12 pt-14 lg:grid-cols-[1.2fr_1fr]">
+    <div className="grid gap-x-16 gap-y-12 pt-14 lg:grid-cols-[1.2fr_1fr] md:pt-20">
       <form
         noValidate
         className="space-y-7"
@@ -189,7 +197,7 @@ export default function NewLoan() {
         }}
       >
         <div>
-          <h1 className="h2">Offer a loan</h1>
+          <h1 className="h1">Offer a loan</h1>
           <p className="mt-3 text-lg text-dim">You need test BNB for gas. Nothing is final until the desk accepts.</p>
         </div>
         <fieldset>
@@ -256,7 +264,7 @@ export default function NewLoan() {
             aria-invalid={!!show(err.desk)}
           />
         </Field>
-        <fieldset className="space-y-6 rounded-lg bg-raise p-6">
+        <fieldset className="plate space-y-6 p-6 sm:p-7">
           <legend className="float-left mb-4 text-xl font-medium">Sealed: only you and the desk can read these</legend>
           <div className="clear-both grid gap-5 sm:grid-cols-2">
             <Field
@@ -378,7 +386,7 @@ export default function NewLoan() {
         </fieldset>
         <div>
           {!address ? (
-            <button type="button" className="btn btn-solid" onClick={() => a.run(async () => void (await connect()))}>
+            <button type="button" className="btn btn-solid" onClick={connect}>
               Connect a wallet to continue
             </button>
           ) : wrongChain ? (
@@ -408,7 +416,7 @@ export default function NewLoan() {
           mark="sm"
           className="min-h-[330px] rounded-lg"
           under={
-            <div className="pr-28 pl-5 pt-4 sm:px-6">
+            <div className="pl-5 pr-32 pt-4 sm:pl-6">
               {c ? (
                 <LimitWords l={{ ceiling: c, symbol, windowSec, supply, slot: 0n, lastSlot: 0n }} />
               ) : (
@@ -417,7 +425,15 @@ export default function NewLoan() {
             </div>
           }
         />
-        <p className="mt-6 text-dim">
+        <h3 className="mt-9 text-xl">Your wallet will ask you to</h3>
+        <ol className="asks mt-3">
+          {ASKS.map(([re, text]) => (
+            <li key={text} data-now={!!a.busy && re.test(a.busy)}>
+              {text}
+            </li>
+          ))}
+        </ol>
+        <p className="mt-7 text-dim">
           The ceiling holds for every stretch of that length, wherever it starts. Once the desk accepts, neither side
           can change the terms.
         </p>

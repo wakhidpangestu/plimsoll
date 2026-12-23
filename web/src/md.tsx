@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 import { REPO } from './config.ts';
+import { Copy } from './ui.tsx';
 
 export const slug = (s: string) =>
   s
@@ -55,15 +56,18 @@ export function Markdown({ text }: { text: string }) {
       const code = take((s) => !s.startsWith('```'));
       i++;
       out.push(
-        <pre key={key} tabIndex={0}>
-          <code>{code.join('\n')}</code>
-        </pre>,
+        <div key={key} className="code">
+          <pre tabIndex={0}>
+            <code>{code.join('\n')}</code>
+          </pre>
+          <Copy text={code.join('\n')}>Copy</Copy>
+        </div>,
       );
     } else if (h) {
       i++;
       const T = `h${h[1]!.length}` as 'h1';
       out.push(
-        <T key={key} id={slug(h[2]!)} className={T === 'h1' ? 'h2' : undefined}>
+        <T key={key} id={slug(h[2]!)} className={T === 'h1' ? 'h1' : undefined}>
           {inline(h[2]!)}
         </T>,
       );

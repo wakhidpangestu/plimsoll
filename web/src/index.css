@@ -19,7 +19,9 @@
   --color-line: rgb(255 255 255 / 0.1);
   --color-line-2: rgb(255 255 255 / 0.2);
   --color-limit: #ff4f24;
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
@@ -64,6 +66,11 @@ body {
     line-height: 0.95;
     letter-spacing: -0.05em;
   }
+  .h1 {
+    font-size: clamp(2.5rem, 5.4vw, 4.25rem);
+    line-height: 1;
+    letter-spacing: -0.042em;
+  }
   .h2 {
     font-size: clamp(2rem, 4vw, 3.25rem);
   }
@@ -82,6 +89,36 @@ body {
     margin-inline: calc(50% - 50vw);
   }
   .hull canvas {
+    transition: opacity 500ms;
+  }
+  /* The same ship without a graphics chip: plates as a picture, water and fog as gradients. */
+  .hull-still {
+    background: radial-gradient(90% 60% at 76% 30%, #2b3338, #0c1011);
+  }
+  @media (min-width: 768px) {
+    .hull-still {
+      background: url('/hull.webp') 60% 30% / cover;
+    }
+  }
+  .hull-still > div {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+  }
+  .hull-dark {
+    background: rgb(0 0 0 / 0.42);
+  }
+  .hull-water {
+    transform-origin: bottom;
+    background: linear-gradient(rgb(26 66 72 / 0.95), rgb(6 17 20 / 0.98) 70%);
+    box-shadow: 0 -1px 0 rgb(190 224 230 / 0.8);
+    transition: transform 900ms var(--ease-out-soft);
+  }
+  .hull-fog {
+    background:
+      radial-gradient(50% 60% at 22% 62%, rgb(120 134 140 / 0.5), transparent),
+      radial-gradient(46% 70% at 74% 48%, rgb(130 145 150 / 0.55), transparent),
+      linear-gradient(transparent, rgb(70 80 84 / 0.55) 45%);
     transition: opacity 500ms;
   }
   .hull-shade {
@@ -127,9 +164,13 @@ body {
     padding: 0 1.25rem;
     font-weight: 500;
     transition:
-      background-color 160ms,
-      border-color 160ms,
-      color 160ms;
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 140ms var(--ease-out-soft);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn:disabled {
     cursor: not-allowed;
@@ -179,6 +220,277 @@ body {
   }
   .link:hover {
     text-decoration-color: currentColor;
+  }
+
+  /* a machined plate: one hairline, lit from above */
+  .plate {
+    border-radius: 12px;
+    border: 1px solid var(--color-line);
+    background: linear-gradient(180deg, #15191b, #0e1112);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      0 18px 40px -24px rgb(0 0 0 / 0.9);
+  }
+
+  .plate-link {
+    transition: border-color 160ms ease;
+  }
+  .plate-link:hover {
+    border-color: var(--color-line-2);
+  }
+  .plate-arrow {
+    transition: transform 200ms var(--ease-out-soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .plate-link:hover .plate-arrow {
+      transform: translateX(5px);
+    }
+  }
+
+  /* the shape of what is still loading */
+  .ghost {
+    background: linear-gradient(100deg, var(--color-raise) 30%, var(--color-raise-2) 50%, var(--color-raise) 70%) 100%
+      0 / 300% 100%;
+  }
+
+  /* events, newest first, on one line */
+  .trail {
+    position: relative;
+    padding-left: 1.6rem;
+  }
+  .trail::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 1.25rem;
+    bottom: 1.25rem;
+    width: 1px;
+    background: var(--color-line-2);
+  }
+  .trail > li {
+    position: relative;
+  }
+  .trail > li::before {
+    content: '';
+    position: absolute;
+    left: -1.6rem;
+    top: 1.05rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color-ground);
+    border: 2px solid var(--color-dim);
+  }
+  .trail > li:first-child::before {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+  }
+
+  /* what the wallet will ask, in order */
+  .asks {
+    counter-reset: ask;
+  }
+  .asks li {
+    counter-increment: ask;
+    display: flex;
+    gap: 0.9rem;
+    border-top: 1px solid var(--color-line);
+    padding-block: 0.6rem;
+    color: var(--color-soft);
+    transition: color 160ms ease;
+  }
+  .asks li::before {
+    content: counter(ask);
+    font-family: var(--font-mono);
+    color: var(--color-dim);
+  }
+  .asks li[data-now='true'],
+  .asks li[data-now='true']::before {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  /* wallet menu: a panel on a desk, a sheet on a phone */
+  .sheet {
+    margin: auto;
+    width: min(27rem, calc(100vw - 1.5rem));
+    max-height: min(44rem, calc(100dvh - 2rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 20px;
+    border: 1px solid var(--color-line-2);
+    background: linear-gradient(180deg, #1a1f21, #101415);
+    color: var(--color-ink);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 40px 90px rgb(0 0 0 / 0.65);
+  }
+  .sheet::backdrop {
+    background: rgb(4 6 7 / 0.72);
+  }
+  @media (max-width: 639px) {
+    .sheet {
+      margin: auto auto max(0.75rem, env(safe-area-inset-bottom));
+    }
+  }
+
+  /* 2. the log */
+  .log {
+    display: flex;
+    width: max-content;
+    gap: 0.75rem;
+    padding-inline: 2rem;
+  }
+  .log-item {
+    display: flex;
+    gap: 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: var(--color-raise);
+    padding: 0.5rem 1.05rem;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    color: var(--color-dim);
+  }
+
+  /* 3. the dump: a tall section with a stage that stays */
+  .scene {
+    height: 340svh;
+  }
+  .scene-stage {
+    position: sticky;
+    top: 4rem;
+    height: calc(100svh - 4rem);
+    min-height: 34rem;
+  }
+
+  /* 4. the twins */
+  .twin {
+    perspective: 1400px;
+  }
+  .twin-tilt {
+    height: 100%;
+    transition: transform 220ms var(--ease-out-soft);
+  }
+  .twin-card {
+    display: grid;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 760ms var(--ease-move);
+  }
+  .twin + .twin .twin-card {
+    transition-delay: 90ms;
+  }
+  .twin-card.is-open {
+    transform: rotateY(180deg);
+  }
+  .twin-face {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 14px;
+    border: 1px solid var(--color-line-2);
+    background: linear-gradient(165deg, #1b2124, #0f1213 62%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.1),
+      0 30px 60px -34px rgb(0 0 0 / 0.95);
+    padding: clamp(1.25rem, 3vw, 2rem);
+  }
+  .twin-back {
+    transform: rotateY(180deg);
+  }
+
+  /* 5. one loan: a course line that is drawn as you go */
+  .course {
+    position: relative;
+  }
+  .course::before,
+  .course::after {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0.9rem;
+    bottom: 0;
+    width: 2px;
+    background: var(--color-line-2);
+    transform-origin: top;
+  }
+  .course::after {
+    background: var(--color-ink);
+  }
+  .course-step {
+    position: relative;
+    padding-left: 2.4rem;
+  }
+  .course-step::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0.55rem;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--color-ink);
+    background: var(--color-ground);
+  }
+  @media (min-width: 768px) {
+    .course-step {
+      padding-left: 3.5rem;
+    }
+  }
+
+  /* 6. digits on wheels */
+  .roll-slot {
+    display: inline-block;
+    height: 1em;
+    overflow: hidden;
+    line-height: 1;
+  }
+  .roll-wheel {
+    display: flex;
+    height: 10em;
+    flex-direction: column;
+  }
+  .roll-wheel > span {
+    height: 1em;
+  }
+
+  /* 7. a paragraph that is lit word by word */
+  .lit {
+    font-size: clamp(1.7rem, 4.1vw, 3.35rem);
+    font-weight: 500;
+    line-height: 1.16;
+    letter-spacing: -0.035em;
+  }
+
+  /* 9. the way out */
+  .end {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-top: 1px solid var(--color-line);
+    padding-block: clamp(15rem, 41vw, 34rem) clamp(5rem, 9vw, 8rem);
+    background: linear-gradient(180deg, transparent 40%, #0f1314);
+  }
+  .end-hole {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: clamp(-6rem, -5vw, -2rem);
+    width: clamp(22rem, 54vw, 46rem);
+    max-width: none;
+    height: auto;
+    translate: -50% 0;
+    -webkit-mask-image: linear-gradient(#000 60%, transparent 92%);
+    mask-image: linear-gradient(#000 60%, transparent 92%);
+  }
+
+  /* something is being worked on */
+  .working {
+    display: inline-block;
+    padding-bottom: 3px;
+    background: linear-gradient(90deg, transparent, var(--color-ink), transparent) no-repeat -40% 100% / 40% 1px;
   }
 
   /* documentation */
@@ -236,6 +548,18 @@ body {
     padding: 1.1rem 1.25rem;
     line-height: 1.6;
   }
+  .prose .code {
+    position: relative;
+  }
+  .prose .code .btn {
+    position: absolute;
+    right: 0.5rem;
+    top: 0.5rem;
+    min-height: 32px;
+    background: var(--color-raise);
+    padding-inline: 0.7rem;
+    font-size: 0.85rem;
+  }
   .prose pre code {
     background: none;
     padding: 0;
@@ -284,23 +608,178 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .grow {
-    transition:
-      width 900ms var(--ease-out-soft),
-      left 900ms var(--ease-out-soft);
-  }
   .appear {
     animation: appear 420ms var(--ease-out-soft) both;
   }
   @keyframes appear {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(6px);
+    }
+  }
+  .ghost {
+    animation: ghost 1.6s linear infinite;
+  }
+  @keyframes ghost {
+    to {
+      background-position: -50% 0;
+    }
+  }
+  .working {
+    animation: working 1.5s var(--ease-move) infinite;
+  }
+  @keyframes working {
+    to {
+      background-position: 140% 100%;
+    }
+  }
+  .roll-wheel {
+    transition: transform 1100ms var(--ease-out-soft);
+  }
+
+  .sheet,
+  .sheet::backdrop {
+    transition:
+      opacity 220ms var(--ease-out-soft),
+      transform 320ms var(--ease-sheet);
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (max-width: 639px) {
+    @starting-style {
+      .sheet[open] {
+        opacity: 1;
+        transform: translateY(calc(100% + 1rem));
+      }
+    }
+  }
+
+  /* pages change with one short crossfade, and the loan you opened keeps its title */
+  ::view-transition-group(*) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-out-soft);
+  }
+  ::view-transition-old(root) {
+    animation-duration: 120ms;
+  }
+  ::view-transition-new(root) {
+    animation-duration: 220ms;
+  }
+
+  /*
+    Everything below is tied to the scroll position by the browser itself, off the main thread. Browsers without
+    scroll timelines show the finished state.
+  */
+  @supports (animation-timeline: view()) {
+    .hero-words {
+      animation: hero-leave linear both;
+      animation-timeline: scroll();
+      animation-range: 0 75svh;
+    }
+    @keyframes hero-leave {
+      to {
+        opacity: 0.15;
+        transform: translateY(-3.5rem);
+      }
+    }
+    .log {
+      animation: log-run linear both;
+      animation-timeline: view();
+    }
+    @keyframes log-run {
+      from {
+        transform: translateX(6vw);
+      }
+      to {
+        transform: translateX(calc(-100% + 94vw));
+      }
+    }
+    .course {
+      view-timeline: --course block;
+    }
+    .course::after {
+      animation: course-draw linear both;
+      animation-timeline: --course;
+      animation-range: cover 38% cover 82%;
+    }
+    @keyframes course-draw {
+      from {
+        transform: scaleY(0);
+      }
+    }
+    .lit {
+      view-timeline: --lit block;
+    }
+    .lit > span {
+      animation: lit linear both;
+      animation-timeline: --lit;
+      animation-range: cover calc(14% + var(--i) * 34%) cover calc(20% + var(--i) * 34%);
+    }
+    @keyframes lit {
+      from {
+        opacity: 0.42;
+      }
+    }
+    .fog > div {
+      animation: fog-lift linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 34%;
+    }
+    @keyframes fog-lift {
+      from {
+        filter: blur(7px);
+        opacity: 0.35;
+        transform: translateX(-14px);
+      }
+    }
+    .end {
+      view-timeline: --end block;
+    }
+    .end-hole {
+      animation: end-near linear both;
+      animation-timeline: --end;
+      animation-range: entry 0% contain 60%;
+    }
+    @keyframes end-near {
+      from {
+        transform: scale(0.45) rotate(-26deg);
+        opacity: 0.2;
+      }
+    }
+    .read-bar {
+      animation: course-read linear both;
+      animation-timeline: scroll();
+    }
+    @keyframes course-read {
+      from {
+        transform: scaleX(0);
+      }
     }
   }
 }
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .scene {
+    height: auto;
+  }
+  .scene-stage {
+    position: static;
+    height: 52rem;
+  }
+  .log {
+    flex-wrap: wrap;
+    width: auto;
+    max-height: 5.6rem;
+    overflow: hidden;
+    justify-content: center;
   }
 }

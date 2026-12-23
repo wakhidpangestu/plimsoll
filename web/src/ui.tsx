@@ -1,7 +1,9 @@
+import { flushSync } from 'react-dom';
 import { cloneElement, useCallback, useEffect, useId, useState, type ReactElement, type ReactNode } from 'react';
 
 import { LOCAL, addrUrl, txUrl } from './config.ts';
 import { usedNow, type HullLoan } from './hull.tsx';
+import { Settle, still } from './motion.tsx';
 import { anyWindow, fmt, pct, short, type Loan, type Opened } from './plimsoll.ts';
 import { explain } from './wallet.tsx';
 
@@ -11,8 +13,18 @@ export function useRoute() {
   const [parts, set] = useState(get);
   useEffect(() => {
     const on = () => {
-      set(get());
-      window.scrollTo(0, 0);
+      const to = get();
+      const go = () => {
+        flushSync(() => set(to));
+        // A jump inside one document keeps its place. The page itself moves to the heading.
+        if (!(to[0] === 'docs' && to[2])) window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+      if (document.startViewTransition && !still() && !document.hidden) {
+        // A second click, or a resize, cuts the crossfade short. The page has changed either way.
+        const t = document.startViewTransition(go);
+        t.ready.catch(() => undefined);
+        t.finished.catch(() => undefined);
+      } else go();
     };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
@@ -65,7 +77,11 @@ export type Action = ReturnType<typeof useAction>;
 export function ActionNote({ a }: { a: Action }) {
   return (
     <div aria-live="polite" className="text-[0.95rem] [&>p]:mt-4">
-      {a.busy && <p className="text-dim">{a.busy}…</p>}
+      {a.busy && (
+        <p className="text-soft">
+          <span className="working">{a.busy}…</span>
+        </p>
+      )}
       {!a.busy && a.note && <p className={a.note.ok ? 'text-ink' : 'text-limit'}>{a.note.text}</p>}
     </div>
   );
@@ -101,22 +117,16 @@ export function Tx({ h, children }: { h: string; children: ReactNode }) {
 }
 
 /** A value that is on-chain but unreadable to you, or its number once opened. */
-export function Value({ v, unit, handle, big }: { v?: bigint; unit?: string; handle: string; big?: boolean }) {
-  const size = big ? 'text-[1.75rem] leading-9' : 'text-base leading-6';
-  if (v === undefined)
-    return (
-      <span
-        className={`sealed num inline-block rounded-[3px] px-2 text-dim ${big ? 'text-base leading-9' : 'text-sm leading-6'}`}
-        title={`Encrypted value ${handle}`}
-      >
-        <span className="sr-only">Sealed. Handle </span>
-        {handle.slice(0, 10)}
-      </span>
-    );
+export function Value({ v, unit, handle }: { v?: bigint; unit?: string; handle: string }) {
+  const shut = v === undefined;
   return (
-    <span className={`num appear inline-block ${size}`}>
-      {fmt(v)}
-      {unit && <span className="ml-1.5 text-dim">{unit}</span>}
+    <span
+      className={`num inline-block rounded-[3px] px-2 text-base leading-7 ${shut ? 'sealed text-dim' : 'text-ink'}`}
+      title={shut ? `Encrypted value ${handle}` : undefined}
+    >
+      {shut && <span className="sr-only">Sealed. Handle </span>}
+      <Settle text={shut ? handle.slice(0, 10) : fmt(v)} />
+      {!shut && unit && <span className="ml-1.5 text-dim">{unit}</span>}
     </span>
   );
 }

@@ -371,7 +371,7 @@ function ProjectPanel({ l, done }: { l: Loan; done: () => void }) {
 }
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="rounded-lg bg-raise p-6 sm:p-7">
+  <section className="plate p-6 sm:p-7">
     <h2 className="mb-5 text-2xl">{title}</h2>
     {children}
   </section>
@@ -407,7 +407,13 @@ export default function LoanPage({ id }: { id: string }) {
         </a>
       </p>
     );
-  if (!l) return <p className="py-24 text-lg text-dim">Reading loan {id} from the chain…</p>;
+  if (!l)
+    return (
+      <div aria-busy>
+        <div className="ghost bleed h-[430px]" />
+        <p className="py-10 text-lg text-dim">Reading loan {id} from the chain…</p>
+      </div>
+    );
 
   const refresh = () => {
     setO(undefined);
@@ -479,18 +485,21 @@ export default function LoanPage({ id }: { id: string }) {
           <a href="#/loans" className="self-start py-2 text-soft hover:text-ink">
             All loans
           </a>
-          <h1 className="h2 mt-1 max-w-[15ch] sm:max-w-none">
-            Loan {id}: <StatusText l={l} />
+          <h1 className="h1 mt-1 max-w-[15ch] sm:max-w-none">
+            <span className="inline-block" style={{ viewTransitionName: `loan-${id}` }}>
+              Loan {id}:
+            </span>{' '}
+            <StatusText l={l} />
           </h1>
         </div>
       </Hull>
       <ActionNote a={a} />
 
-      <div className="mt-10 grid gap-x-16 gap-y-14 lg:grid-cols-[1.15fr_1fr]">
-        <div className="space-y-14">
-          <section>
-            <h2 className="mb-5 text-2xl">Sealed</h2>
-            <dl className="border-b border-line">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1.15fr_1fr]">
+        <div className="space-y-8">
+          <section className="plate p-6 sm:p-7">
+            <h2 className="mb-4 text-2xl">Sealed</h2>
+            <dl>
               <Row k="Lent">
                 <Value v={o?.principal} unit={u} handle={l.sealed.principal} />
               </Row>
@@ -518,9 +527,9 @@ export default function LoanPage({ id }: { id: string }) {
             </dl>
           </section>
 
-          <section>
-            <h2 className="mb-5 text-2xl">Public</h2>
-            <dl className="border-b border-line">
+          <section className="plate p-6 sm:p-7">
+            <h2 className="mb-4 text-2xl">Public</h2>
+            <dl>
               <Row k="Project">
                 <Addr a={l.project} />
               </Row>
@@ -540,8 +549,21 @@ export default function LoanPage({ id }: { id: string }) {
                 </span>
               </Row>
               <Row k="Term">
+                {l.startedAt > 0 && l.status === 'Active' && (
+                  <span
+                    className="mb-2 block h-[3px] w-full min-w-40 overflow-hidden rounded-full bg-line-2"
+                    aria-hidden
+                  >
+                    <span
+                      className="block h-full origin-left bg-ink"
+                      style={{
+                        transform: `scaleX(${Math.min(Math.max((Date.now() / 1000 - l.startedAt) / l.termSec, 0.01), 1)})`,
+                      }}
+                    />
+                  </span>
+                )}
                 {l.startedAt
-                  ? `${ended ? 'Ended' : 'Ends'} ${new Date(l.maturity * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                  ? `${l.status !== 'Active' ? 'Was due' : ended ? 'Ended' : 'Ends'} ${new Date(l.maturity * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`
                   : `${span(l.termSec)} from acceptance`}
               </Row>
             </dl>
@@ -592,7 +614,7 @@ export default function LoanPage({ id }: { id: string }) {
                             refresh();
                             return t;
                           })
-                        : proof.run(async () => void (await connect()))
+                        : connect()
                     }
                   >
                     {address ? 'Prove the desk’s conduct' : 'Connect to prove conduct'}
@@ -622,12 +644,9 @@ export default function LoanPage({ id }: { id: string }) {
             <h2 className="mb-5 text-2xl">Seen on-chain</h2>
             {!history.data && <p className="text-dim">Reading activity…</p>}
             {history.data?.length === 0 && <p className="text-dim">No recent activity that this node still serves.</p>}
-            <ol className="border-b border-line">
+            <ol className="trail">
               {history.data?.map((r) => (
-                <li
-                  key={r.tx}
-                  className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-2.5"
-                >
+                <li key={r.tx} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
                   <span>
                     <Tx h={r.tx}>{r.text}</Tx>
                     {r.script && <span className="block text-[0.92rem] text-dim">Our script: {r.script}</span>}

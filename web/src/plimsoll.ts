@@ -48,7 +48,7 @@ const NAMES: Record<string, string> = {
 };
 
 /** The public side of a recorded step: the same words any other loan gets. */
-const seenAs = (step: string) => {
+export const seenAs = (step: string) => {
   const k = (
     [
       [/offers the loan/, 'Offered'],
