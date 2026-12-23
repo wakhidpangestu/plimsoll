@@ -1,0 +1,8 @@
+# Plimsoll
+
+> Market maker token loans on BNB Smart Chain Testnet. The terms are encrypted with Zama FHE. The most that can leave in any window is public and enforced by the contract.
+
+- Public API: `GET /api/loans/{id}`, `GET /api/check/{address}`, `GET /api/badge/{token}.svg`. No key needed.
+- [Guide](https://github.com/wakhidpangestu/plimsoll/blob/main/docs/GUIDE.md)
+- [Privacy and threats](https://github.com/wakhidpangestu/plimsoll/blob/main/docs/PRIVACY.md)
+- [Contracts](https://github.com/wakhidpangestu/plimsoll/blob/main/docs/CONTRACTS.md)
