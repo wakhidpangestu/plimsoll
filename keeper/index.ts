@@ -176,4 +176,8 @@ if (has('--watch'))
     await pass().catch((e) => console.log(`  --  pass failed: ${(e as Error).message.split('\n')[0]}`));
     await new Promise((r) => setTimeout(r, 60_000));
   }
-else await pass();
+else {
+  await pass();
+  // The Zama SDK keeps worker threads open, which would hold this process, and the CI job, until its timeout.
+  process.exit(0);
+}

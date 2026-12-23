@@ -318,3 +318,5 @@ S.checks['gas gap between two refused requests'] = { ok: true, detail: `${same} 
 await save();
 console.log(`\nwrote ${FILE}`);
 if (!local) await import('./readme.ts');
+// The Zama SDK keeps worker threads open, which would hold this process forever.
+process.exit(0);
