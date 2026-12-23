@@ -148,3 +148,19 @@ test('still explains itself without WebGL', async ({ page }) => {
   await expect(page.locator('.hull img[src="/hole-720.webp"]')).toBeVisible();
   await expect(page.getByText('Never more than 1,500,000 DEMO in any 24 hours').first()).toBeVisible();
 });
+
+test('draws the ship where there is a graphics chip', async ({ page }) => {
+  // The test machine has none, so it pretends.
+  await page.addInitScript(() => {
+    const proto = WebGLRenderingContext.prototype as unknown as { getExtension: (name: string) => unknown };
+    const ask = proto.getExtension;
+    proto.getExtension = function (name) {
+      return name === 'WEBGL_debug_renderer_info' ? null : ask.call(this, name);
+    };
+  });
+  await page.goto('/');
+  const canvas = page.locator('.hull canvas');
+  await expect(canvas).toHaveCount(1);
+  await expect(canvas).toHaveCSS('opacity', '1');
+  expect(await canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(400);
+});

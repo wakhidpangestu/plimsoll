@@ -244,7 +244,7 @@ export function Hull({
   under?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const sky = useRef<HTMLDivElement>(null);
   const hole = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<boolean>();
   const at = (v: bigint) => Math.min(Number(v) / Number(l.ceiling || 1n), 1);
@@ -256,10 +256,10 @@ export function Hull({
   goal.current.below = below;
   const run = useRef<ReturnType<typeof start>>(undefined);
   useEffect(() => {
-    // React runs effects twice in development, and a canvas whose context was lost cannot be used again.
-    const c = canvas.current!.cloneNode() as HTMLCanvasElement;
-    canvas.current!.replaceWith(c);
-    canvas.current = c;
+    // The effect owns its canvas. React runs effects twice in development, and a canvas whose context was lost cannot
+    // be used again.
+    const c = document.createElement('canvas');
+    sky.current!.append(c);
     // The words come first. The picture starts when the browser has a moment.
     const go = () => {
       run.current = start(c, box.current!, hole.current!, goal.current);
@@ -272,6 +272,7 @@ export function Hull({
       else clearTimeout(id);
       run.current?.stop();
       run.current = undefined;
+      c.remove();
     };
   }, []);
   useEffect(() => run.current?.ask(), [level, o, below]);
@@ -281,7 +282,7 @@ export function Hull({
   const big = mark === 'lg';
   return (
     <div ref={box} className={`hull relative isolate flex flex-col overflow-hidden ${className}`}>
-      <canvas ref={canvas} aria-hidden className="absolute inset-0 -z-20 h-full w-full opacity-0" />
+      <div ref={sky} aria-hidden className="absolute inset-0 -z-20" />
       {live === false && (
         <div className="hull-still absolute inset-0 -z-20" aria-hidden>
           <div className="hull-dark" style={{ height: below }} />

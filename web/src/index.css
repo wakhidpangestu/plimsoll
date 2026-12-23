@@ -84,11 +84,29 @@ body {
   .hull {
     background: linear-gradient(200deg, #20272a, #0d1112 60%, #14272a);
   }
-  .bleed {
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
+  /* One column of content. A .bleed child of the page takes the full width, scrollbar or not. */
+  .page {
+    display: grid;
+    grid-template-columns: minmax(1.25rem, 1fr) minmax(0, 73.5rem) minmax(1.25rem, 1fr);
+    align-content: start;
+  }
+  @media (min-width: 640px) {
+    .page {
+      grid-template-columns: minmax(2rem, 1fr) minmax(0, 73.5rem) minmax(2rem, 1fr);
+    }
+  }
+  .page > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .page > .bleed {
+    grid-column: 1 / -1;
   }
   .hull canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
     transition: opacity 500ms;
   }
   /* The same ship without a graphics chip: plates as a picture, water and fog as gradients. */

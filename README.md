@@ -121,7 +121,7 @@ npm run verify:testnet
 |---|---|---|
 | Contracts | 46 tests, 240 random steps against a model | pass |
 | Mutation | 38 deliberate bugs, one at a time | 38 caught |
-| Whole product | 32 browser tests: every role, the API, the keeper | pass |
+| Whole product | 33 browser tests: every role, the API, the keeper | pass |
 | Screens | 8 pages on 9 sizes, 320 to 2560 pixels wide | no overflow, no small targets |
 | Accessibility | axe, WCAG 2.2 AA, 8 pages and the wallet menu, plus a keyboard-only run | 0 violations |
 | Lighthouse | Home page, production build, served locally | desktop 100, phone 99 to 100 |

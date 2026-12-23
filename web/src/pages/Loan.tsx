@@ -409,10 +409,10 @@ export default function LoanPage({ id }: { id: string }) {
     );
   if (!l)
     return (
-      <div aria-busy>
+      <>
         <div className="ghost bleed h-[430px]" />
         <p className="py-10 text-lg text-dim">Reading loan {id} from the chain…</p>
-      </div>
+      </>
     );
 
   const refresh = () => {

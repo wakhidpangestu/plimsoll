@@ -83,7 +83,7 @@ export default function App() {
         </p>
       )}
 
-      <main id="main" tabIndex={-1} className={`mx-auto max-w-[1240px] px-5 sm:px-8 ${page === '' ? '' : 'pb-24'}`}>
+      <main id="main" tabIndex={-1} className={`page ${page === '' ? '' : 'pb-24'}`}>
         <Suspense fallback={<div className="min-h-dvh" />}>
           {page === 'loans' ? (
             sub === 'of' ? (
